@@ -36,6 +36,10 @@ It is the second port in the series, after
    Menu opens with full memory, then choose **Warrior Within**. Started from the album (applet mode), it
    stops with a message: applet mode does not have enough memory.
 
+   Optional: make a **39-bit forwarder** for `WarriorWithin.nro` with **Sphaira**. Then you start the game from
+   its own icon on the HOME screen, without holding R. Don't rename or move the file afterwards, or the icon
+   stops working.
+
 The **first start prepares the game's shaders once**, with a progress bar. It takes about 7 minutes, and
 later starts skip it. This is what keeps the game from pausing to build shaders while you play.
 
