@@ -1,0 +1,63 @@
+# reWW memory look-ahead rules (port/switch/tools/localize_regs.py --prefetch-rules).
+# Idea and rule kinds after Chansey's renut_nx_ultimate_base memory predictor
+# (docs/memory-predictor.md). Format: function, loop label, C code run at that
+# label each pass. PF(a): prefetch guest address a (never faults). PK(a): read a
+# guest word only inside mapped RAM (else 0), to follow pointers ahead.
+#
+# Console run 8 profile (pgolto37): the title thread's samples sit on loads 61% of
+# the time (loads are 22% of its code). The two hottest misses walk one object list
+# (head at [esi+0x38]; node: +0 next, +4 item), first in sub_00056E70, then again in
+# sub_000571D0 -- long enough to fall out of cache in between. Pipeline: the node 3
+# passes ahead, the item 2 ahead (2 lines), the item's sub-objects 1 ahead.
+
+#
+# 2026-12-23: distances redone (console run 18, 5.9% of the title thread still waited in these five loops, and
+# the A/B of the first rules showed no gain). A loop pass that rejects its entry takes ~20-40 cycles and a miss
+# ~150-200, so 2-4 entries ahead asked for the data when it was already needed; and sub_000A2DF0's lists have
+# 4-5 entries, so "4 ahead" asked past their end. Lists: resot_walk_start/_next (localize_regs.py) ask for the
+# item 12 nodes ahead and hand back the one 6 ahead. Arrays: 16 / 8 / 4 entries ahead for 1 / 2 / 3 steps deep.
+
+# sub_00056E70: ebp = node, item flags [item+4] bit 18: looked at. Reads: item +4..+0x1C; [item+0x18]+0x34;
+# [item+0xC]+0x30; the box [item+0x10] +0..+0x17 (sub_000A65D0).
+sub_00056E70 loc_00056E7F resot_walk_start(&g_resot_walk[0], ebp);
+sub_00056E70 loc_00056E86 uint32_t pf_m = resot_walk_next(&g_resot_walk[0]); if (PK(pf_m + 4u) & 0x40000u) { uint32_t pf_b = PK(pf_m + 0x10u); PF(pf_b); PF(pf_b + 0x14u); PF(PK(pf_m + 0xCu) + 0x30u); PF(PK(pf_m + 0x18u) + 0x34u); }
+
+# sub_000571D0: the same list again; [item+4] & 4 = found out of view by sub_00056E70, skipped. The others read
+# p = [item+0x14] (+0, +0x10), q = [p] (+8, +0x18 in sub_000A2DF0), r = [q], s = [r] (+0x1C, sub_003A7900):
+# p 6 ahead, q 3, r 2, s 1.
+sub_000571D0 loc_000571EE resot_walk_start(&g_resot_walk[1], eax);
+sub_000571D0 loc_000571F0 uint32_t pf_m = resot_walk_next(&g_resot_walk[1]); if (pf_m && !(PK(pf_m + 4u) & 4u)) PF(PK(pf_m + 0x14u)); pf_m = g_resot_walk[1].item[(g_resot_walk[1].k + 2u) & 15u]; if (pf_m && !(PK(pf_m + 4u) & 4u)) PF(PK(PK(pf_m + 0x14u)) + 8u); pf_m = g_resot_walk[1].item[(g_resot_walk[1].k + 1u) & 15u]; if (pf_m && !(PK(pf_m + 4u) & 4u)) PF(PK(PK(PK(pf_m + 0x14u)))); pf_m = g_resot_walk[1].item[g_resot_walk[1].k & 15u]; if (pf_m && !(PK(pf_m + 4u) & 4u)) PF(PK(PK(PK(PK(pf_m + 0x14u)))) + 0x1Cu);
+
+# sub_003A3F70 (also 0.9% + its callee sub_003A3610): esi walks an array of pointers to ebp; per element
+# e = [esi], s = [e+0x18], o = [s+0x10]; o goes to sub_003A3610, which reads [o+8] first. Three
+# dependent misses per element -> e 4 ahead, s 3 ahead, o 2 ahead, the array line one line ahead.
+sub_003A3F70 loc_003A3F87 PF(esi + 64u); PF(PK(esi + 16u) + 0x18u); PF(PK(PK(esi + 12u) + 0x18u) + 0x10u); PF(PK(PK(PK(esi + 8u) + 0x18u) + 0x10u) + 8u);
+
+# sub_000A2DF0 (per item from sub_000571D0): ebp walks 8-byte entries up to [esp+0x18], 4-5 of them; e = [ebp]
+# (+0..+0x1C), p = [e+0x14] (+8, +0xC), then [p+0xC], the source matrix [p+8]+0x10 and the result [e+0xC]
+# (sub_000A2AD0). All entries at once before the loop: each step down waits once, not once per entry.
+sub_000A2DF0 loc_000A2EF5 uint32_t pf_k, pf_end = PK(esp + 0x18u); if (pf_end - ebp < 0x60u) { for (pf_k = ebp; pf_k <= pf_end; pf_k += 8u) PF(PK(pf_k) + 0x14u); for (pf_k = ebp; pf_k <= pf_end; pf_k += 8u) { uint32_t pf_e = PK(pf_k), pf_p = PK(pf_e + 0x14u), pf_r = PK(pf_e + 0xCu), pf_s = PK(pf_p + 8u); PF(PK(pf_p + 0xCu)); PF(pf_s + 0x10u); PF(pf_s + 0x50u); PF(pf_r); PF(pf_r + 0x40u); } }
+
+# sub_0004BC70: ebp walks 8-byte entries to [esi+0x19C]-8 (~200 updated a call, 3 calls a frame); d = [ebp] (low
+# bits tag it; [d+4] bit 18: used); reads d+4, d+0x1F, c = [d+0x14] (+8), x = [c+8] (+4; its matrix +0x10 in
+# sub_000585F0).
+sub_0004BC70 loc_0004BC90 uint32_t pf_d = PK(ebp + 128u); PF(ebp + 192u); PF(pf_d); PF(pf_d + 0x1Fu); pf_d = PK(ebp + 64u); if (PK(pf_d + 4u) & 0x40000u) PF(PK(pf_d + 0x14u) + 8u); pf_d = PK(ebp + 32u); if (PK(pf_d + 4u) & 0x40000u) { uint32_t pf_x = PK(PK(pf_d + 0x14u) + 8u); PF(pf_x); PF(pf_x + 0x40u); }
+
+# sub_000E5910: the same kind of entries, indexed: d = [[ebp+0x11C] + ebx*8]; reads d+4, d+0x1F, s = [d+0x18]
+# (+4, +0x29, +0x2E), c = [d+0x14] (+8), [c+8] (+4).
+sub_000E5910 loc_000E5945 uint32_t pf_b = PK(ebp + 0x11Cu) + ebx * 8u, pf_d = PK(pf_b + 128u); PF(pf_b + 192u); PF(pf_d); PF(pf_d + 0x1Fu); pf_d = PK(pf_b + 64u); if (PK(pf_d + 4u) & 0x40000u) { PF(PK(pf_d + 0x18u) + 0x29u); PF(PK(pf_d + 0x14u) + 8u); } pf_d = PK(pf_b + 32u); if (PK(pf_d + 4u) & 0x40000u) PF(PK(PK(pf_d + 0x14u) + 8u) + 4u);
+
+# reWW (console8 LR samples: 149 of 434 under the matrix combine sub_000DE040 come from here):
+# sub_000585F0 walks a node's parent chain (node -> [+0x14] -> [+8] = transform c, c+4 = parent,
+# c+0x10 = its matrix) and combines each parent matrix into the output. Ask for this
+# transform's matrix lines and the next parent's transform and matrix one step ahead.
+# After Chansey's renut memory predictor ("via" rules).
+sub_000585F0 loc_00058640 uint32_t pf_c = PK(PK(ebx + 0x14u) + 8u); PF(pf_c + 0x10u); PF(pf_c + 0x50u); uint32_t pf_p = PK(pf_c + 4u), pf_c2 = PK(PK(pf_p + 0x14u) + 8u); PF(pf_p + 0x14u); PF(pf_c2 + 0x10u); PF(pf_c2 + 0x50u);
+
+# sub_000EB760 (2026-12-23): esi counts the tracks of an animation (~18 a call, 638 a frame, ~1300 cycles each): track
+# t = [ebx] + esi*20 (+0 the object it moves or 0 = [0x91F130], +4 its keys of 8 bytes, +0x10 the bone, 16 bits, FFFF =
+# none), its state ebp + esi*12 (+8 the key it is at, 16 bits). The key (first read of sub_000EB1A0, half its time) 3
+# tracks ahead. The bone's transform (sub_000EEB90 and sub_0003D540: 0.93% waiting): object +0x14 -> +0 -> +8 -> +0 ->
+# +0x10 = the skeleton's array of 8-byte entries (one per object, stays in the cache); node = [entry], d = [node+0x14],
+# x = [d+8] (+4 parent, matrix from +0x10): node 3 tracks ahead, d 2, x 1.
+sub_000EB760 loc_000EB800 uint32_t pf_t = PK(ebx) + esi * 20u, pf_o = PK(pf_t + 20u), pf_a, pf_d; PF(PK(pf_t + 64u) + (PK(ebp + esi * 12u + 44u) & 0xFFFFu) * 8u); if (!pf_o) pf_o = PK(0x91F130u); pf_a = PK(PK(PK(PK(PK(pf_o + 0x14u)) + 8u)) + 0x10u); PF(PK(pf_a + (PK(pf_t + 76u) & 0xFFFFu) * 8u) + 0x14u); PF(PK(PK(pf_a + (PK(pf_t + 56u) & 0xFFFFu) * 8u) + 0x14u) + 8u); pf_d = PK(PK(PK(pf_a + (PK(pf_t + 36u) & 0xFFFFu) * 8u) + 0x14u) + 8u); PF(pf_d); PF(pf_d + 0x40u);
