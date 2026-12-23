@@ -2,6 +2,8 @@
 
 **The original Xbox version of Warrior Within, running natively on the Nintendo Switch.**
 
+**[▶ Watch the gameplay test on YouTube](https://youtu.be/WwSLMjRcb_E)** &nbsp;|&nbsp; **[Open the web installer](https://barelyagamer.github.io/reWW-Switch/)**
+
 This is an **unofficial** Switch port, based on [reWW / reSOT](https://github.com/FulGerNet/rePOP) by
 FulGerNet: a static recompilation of the original Xbox game to native code. It is not made by or
 affiliated with the reSOT authors; please report Switch problems here, not to them. The game's own code
