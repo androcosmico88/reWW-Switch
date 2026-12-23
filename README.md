@@ -19,7 +19,9 @@ It is the second port in the series, after
 ## What you need
 
 - A Nintendo Switch running custom firmware (Atmosphère) with the Homebrew Menu.
-- Your own **Prince of Persia: Warrior Within** disc for the original Xbox, as a disc image (`.iso`).
+- Your own **Prince of Persia: Warrior Within** disc for the **original Xbox**, as a disc image (`.iso`). The supported
+  version is **Prince of Persia - Warrior Within (USA, Europe) (En,Fr,De,Es,It)**. Both an XISO (about 2.8 GB) and a
+  full redump image (about 7 GB) work.
 - About **8 GB free** on the SD card: about 2.7 GB for the game files, plus about 5 GB that the game uses
   for its Xbox hard-disk images and saves.
 - About 6 GB free on your computer while you install (the zip, and the folder you unzip from it).
@@ -32,18 +34,37 @@ It is the second port in the series, after
    uploaded.
 3. Unzip `WarriorWithin-switch.zip` and copy its `switch` folder to the root of your SD card. If your
    computer asks, choose **Merge**, not Replace: Replace would delete your other homebrew.
-4. **Start it in title mode (full memory).** Hold **R** while you start any installed game, so the Homebrew
-   Menu opens with full memory, then choose **Warrior Within**. Started from the album (applet mode), it
-   stops with a message: applet mode does not have enough memory.
+4. Start the game, in one of the two ways below.
 
-   Optional: make a **39-bit forwarder** for `WarriorWithin.nro` with **Sphaira**. Then you start the game from
-   its own icon on the HOME screen, without holding R. Don't rename or move the file afterwards, or the icon
-   stops working.
+### Start it from the HOME screen, with Sphaira (recommended)
+
+You do this once. After that, you start Warrior Within like any other game.
+
+1. Open **Sphaira** on your Switch and go to its **Homebrew** list.
+2. Highlight **Warrior Within** and press **X** for **Options**.
+3. Choose **Install Forwarder**. If Sphaira says installing is turned off, turn it on when it asks.
+4. On the **Forwarder Creation** screen, go to **Address Space** and press **A** to change *36-bit (Default)* to
+   **39-bit**. Leave everything else as it is.
+5. Choose **Create Forwarder** and wait until it's done.
+6. Go to the HOME screen and start the new **Warrior Within** icon.
+
+Don't skip the 39-bit setting, and don't rename or move `WarriorWithin.nro` afterwards, or the icon stops working.
+Sphaira warns that installed apps can get a console banned from Nintendo's online services: use an emuMMC that stays
+offline.
+
+### Or start it from the Homebrew Menu
+
+Hold **R** while you start any installed game, so the Homebrew Menu opens with full memory, then choose **Warrior
+Within**. Started from the album (applet mode), it stops with a message: applet mode does not have enough memory.
+
+### First start
 
 The **first start prepares the game's shaders once**, with a progress bar. It takes about 7 minutes, and
 later starts skip it. This is what keeps the game from pausing to build shaders while you play.
 
-The SD card should then look like this:
+### Files on the SD card
+
+After copying, the SD card should look like this:
 
 ```
 SD:/switch/reWW/
@@ -59,29 +80,29 @@ SD:/switch/reWW/
     └── VIDEO/
 ```
 
-Only one retail version of the game is supported so far. The installer checks it for you: the SHA-256 of
-`default.xbe` must be
+Only the version named above is supported so far. The installer checks it for you, whatever your file is called: the
+SHA-256 of `default.xbe` must be
 `8747A4104EB359DC76C410770FA2F3F64B547077A26E8EA308B2BCCFC964599C`.
 
 Keep the folder name `reWW` and the file name `WarriorWithin.nro` as they are.
 
 ## Controls
 
-The buttons follow their **position** on an Xbox controller:
+| Switch | Xbox | In the game |
+| --- | --- | --- |
+| B | A | Jump, roll |
+| Y | X | Attack |
+| X | Y | Second weapon, grab |
+| A | B | Pick up or throw a weapon, climb down |
+| ZR | RT | Wall run, push and pull, drink water; block in a fight |
+| ZL | LT | Hold to rewind time, tap for slow motion |
+| L | LB | First-person view |
+| R | RB | Landscape view |
+| + | Start | Pause |
+| − | Back | Map |
+| − and + together | | **Settings menu** |
 
-| Switch | Xbox |
-| --- | --- |
-| B (bottom) | A |
-| A (right) | B |
-| Y (left) | X |
-| X (top) | Y |
-| ZL / ZR | Left / right trigger |
-| L / R | White / Black |
-| + | Start (pause) |
-| − | Back |
-| − and + together | **Settings menu** |
-
-To match the buttons by letter instead (Switch X = Xbox X), put a text file named `env.txt` in
+The buttons sit in the same place as on an Xbox controller. To match the buttons by letter instead (Switch X = Xbox X), put a text file named `env.txt` in
 `SD:/switch/reWW/` with the line `RESOT_BUTTONS=letter`.
 
 ## Settings menu (− and + together)
